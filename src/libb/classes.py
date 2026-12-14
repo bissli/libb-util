@@ -481,7 +481,9 @@ def extend_instance(obj: object, cls: type, left: bool = True) -> None:
 
     :param object obj: The instance to extend.
     :param type cls: The class to mix into the instance's hierarchy.
-    :param bool left: If True, adds cls with higher precedence; if False, lower precedence.
+    :param bool left: If True, adds cls with higher precedence; if False,
+        lower precedence.
+    :raises TypeError: cls is not a class.
 
     Method Resolution Order Demonstration::
 
@@ -533,6 +535,8 @@ def extend_instance(obj: object, cls: type, left: bool = True) -> None:
          <class '....Z'>,
          <class 'object'>)
     """
+    if not isinstance(cls, type):
+        raise TypeError(f'extend_instance needs a class, got {type(cls).__name__}')
     if left:
         obj.__class__ = type(obj.__class__.__name__, (cls, obj.__class__), {})
     else:

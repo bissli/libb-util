@@ -328,6 +328,22 @@ class TestExtendInstance:
         extend_instance(b, Mixin, left=False)
         assert b.greet() == 'hello'
 
+    def test_extend_instance_rejects_non_class(self):
+        """Verify a non-class mixin raises TypeError naming the class need.
+
+        Mutation: the isinstance guard removed, so type() raises its
+            metaclass-conflict message instead.
+        Oracle: the guard's message text, matched by pytest.raises.
+        """
+        def not_a_class():
+            pass
+
+        class Base:
+            pass
+
+        with pytest.raises(TypeError, match='needs a class, got function'):
+            extend_instance(Base(), not_a_class)
+
 
 class TestUltimateType:
     """Tests for ultimate_type function."""
