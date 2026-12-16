@@ -18,7 +18,7 @@ help:
 
 # Install dependencies and build extension
 dev:
-	poetry install --extras test --extras web --extras ldapauth --extras tokenauth
+	poetry install --extras test --extras web
 	maturin develop --release
 
 # Build native extension only

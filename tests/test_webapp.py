@@ -11,8 +11,9 @@ from unittest import mock
 import pytest
 
 from libb import COOKIE_DEFAULTS, JSONDecoderISODate, JSONEncoderISODate
-from libb import appmenu, htmlquote, inject_file, inject_image, local_or_static_join
-from libb import make_url, rand_retry, render_field, rsleep, safe_join, scale, websafe
+from libb import appmenu, htmlquote, inject_file, inject_image
+from libb import local_or_static_join, make_url, rand_retry, render_field
+from libb import rsleep, safe_join, scale, websafe
 
 
 class TestHtmlQuote:
@@ -64,6 +65,7 @@ class TestRenderField:
         """Verify field with note error wraps in error span."""
         class MockField:
             note = 'Field is required'
+
             def __str__(self):
                 return '<input type="text">'
         result = render_field(MockField())
@@ -74,6 +76,7 @@ class TestRenderField:
         """Verify field with errors list wraps in error span."""
         class MockField:
             errors = ['Error 1', 'Error 2']
+
             def __str__(self):
                 return '<input type="text">'
         result = render_field(MockField())
@@ -392,42 +395,6 @@ class TestSafeJoinEdgeCases:
         assert result == '/base/subdir/file.txt'
 
 
-class TestAuthd:
-    """Tests for authd decorator."""
-
-    def test_authd_allows_when_checker_passes(self):
-        from libb.webapp import authd
-
-        def checker():
-            return True
-
-        def fallback():
-            return 'fallback'
-
-        @authd(checker, fallback)
-        def protected():
-            return 'protected content'
-
-        result = protected()
-        assert result == 'protected content'
-
-    def test_authd_fallback_when_checker_fails(self):
-        from libb.webapp import authd
-
-        def checker():
-            return False
-
-        def fallback():
-            return 'fallback'
-
-        @authd(checker, fallback)
-        def protected():
-            return 'protected content'
-
-        result = protected()
-        assert result == 'fallback'
-
-
 class TestLogerror:
     """Tests for logerror function."""
 
@@ -704,50 +671,7 @@ class TestJinja2Render:
 
 flask = pytest.importorskip('flask')
 
-from libb import authd, external_url_for, get_request_dict, is_safe_redirect_url
-
-
-class TestAuthdFlask:
-    """Tests for authd decorator with Flask."""
-
-    def test_authd_allows_when_checker_passes(self):
-        app = flask.Flask(__name__)
-
-        @app.route('/restricted')
-        @authd(lambda: flask.request.cookies.get('allowed'), lambda: flask.abort(403))
-        def restricted():
-            return 'secret'
-
-        client = app.test_client()
-        client.set_cookie('allowed', '1')
-        response = client.get('/restricted')
-        assert response.status_code == 200
-        assert response.data == b'secret'
-
-    def test_authd_denies_when_checker_fails(self):
-        app = flask.Flask(__name__)
-
-        @app.route('/restricted')
-        @authd(lambda: flask.request.cookies.get('allowed'), lambda: flask.abort(403))
-        def restricted():
-            return 'secret'
-
-        client = app.test_client()
-        response = client.get('/restricted')
-        assert response.status_code == 403
-
-    def test_authd_with_custom_fallback(self):
-        app = flask.Flask(__name__)
-
-        @app.route('/restricted')
-        @authd(lambda: False, lambda: ('denied', 401))
-        def restricted():
-            return 'secret'
-
-        client = app.test_client()
-        response = client.get('/restricted')
-        assert response.status_code == 401
-        assert b'denied' in response.data
+from libb import external_url_for, get_request_dict, is_safe_redirect_url
 
 
 class TestGetRequestDict:
@@ -914,149 +838,6 @@ class TestExternalUrlFor:
         with app.test_request_context():
             result = external_url_for('https://app.example.com/', 'page')
             assert result == 'https://app.example.com/page'
-
-
-from libb import group_required, login_required, token_required
-from libb import tokenauth
-
-
-def _build_app(rule, decorator, view=None):
-    """Build a single-route Flask app guarded by decorator."""
-    app = flask.Flask(__name__)
-    app.secret_key = 'test-secret'
-    handler = view or (lambda: 'ok')
-    handler.__name__ = 'view'
-    app.route(rule)(decorator(handler))
-    return app
-
-
-class TestGroupRequired:
-    """Tests for the group_required decorator."""
-
-    def test_allows_when_group_intersects(self):
-        """Verify access when session groups intersect allowed_groups."""
-        app = _build_app('/x', group_required({'admins'}))
-        client = app.test_client()
-        with client.session_transaction() as sess:
-            sess['groups'] = ['admins', 'users']
-        assert client.get('/x').status_code == 200
-
-    def test_forbids_when_no_intersection(self):
-        """Verify a 403 when session groups do not intersect allowed_groups."""
-        app = _build_app('/x', group_required({'admins'}))
-        client = app.test_client()
-        with client.session_transaction() as sess:
-            sess['groups'] = ['users']
-        assert client.get('/x').status_code == 403
-
-    def test_custom_on_forbidden(self):
-        """Verify a custom on_forbidden renderer is used for the 403."""
-        app = _build_app('/x', group_required(
-            {'admins'}, on_forbidden=lambda groups, allowed: ('nope', 403)))
-        response = app.test_client().get('/x')
-        assert response.status_code == 403
-        assert b'nope' in response.data
-
-
-class TestLoginRequired:
-    """Tests for the login_required decorator."""
-
-    def test_redirects_when_no_user(self):
-        """Verify an unauthenticated request redirects to the login path."""
-        app = _build_app('/x', login_required(allowed_groups={'admins'}))
-        response = app.test_client().get('/x')
-        assert response.status_code == 302
-        assert response.headers['Location'].endswith('/login/')
-
-    def test_forbidden_when_wrong_group(self):
-        """Verify a logged-in user outside allowed_groups gets a 403."""
-        app = _build_app('/x', login_required(allowed_groups={'admins'}))
-        client = app.test_client()
-        with client.session_transaction() as sess:
-            sess['user'] = 'bob'
-            sess['groups'] = ['users']
-        assert client.get('/x').status_code == 403
-
-    def test_allows_when_user_and_group(self):
-        """Verify a logged-in user in an allowed group is served."""
-        app = _build_app('/x', login_required(allowed_groups={'admins'}))
-        client = app.test_client()
-        with client.session_transaction() as sess:
-            sess['user'] = 'bob'
-            sess['groups'] = ['admins']
-        assert client.get('/x').status_code == 200
-
-
-class TestTokenRequired:
-    """Tests for the token_required decorator."""
-
-    def test_authorized_request_passes(self):
-        """Verify an authorized token reaches the view."""
-        app = _build_app('/m', token_required(table='t'))
-        client = app.test_client()
-        with mock.patch.object(tokenauth, 'verify_token', return_value=True):
-            response = client.get('/m', headers={'Authorization': 'Bearer abc'})
-        assert response.status_code == 200
-
-    def test_unauthorized_request_401(self):
-        """Verify an unauthorized token yields a 401."""
-        app = _build_app('/m', token_required(table='t'))
-        client = app.test_client()
-        with mock.patch.object(tokenauth, 'verify_token', return_value=False):
-            assert client.get('/m').status_code == 401
-
-    def test_extracts_bearer_and_x_api_key(self):
-        """Verify the key is read from the Bearer header and X-Api-Key."""
-        app = _build_app('/m', token_required(table='t'))
-        client = app.test_client()
-        seen = []
-        with mock.patch.object(tokenauth, 'verify_token',
-                               side_effect=lambda presented, **kw: seen.append(presented) or True):
-            client.get('/m', headers={'Authorization': 'Bearer tok1'})
-            client.get('/m', headers={'X-Api-Key': 'tok2'})
-        assert seen == ['tok1', 'tok2']
-
-    def test_query_key_is_never_read(self):
-        """Verify a ?key query arg is never accepted as a credential."""
-        seen = []
-        patched = mock.patch.object(
-            tokenauth, 'verify_token',
-            side_effect=lambda presented, **kw: seen.append(presented) or 'c1')
-        with patched:
-            _build_app('/m', token_required(table='t')).test_client().get('/m?key=q')
-        assert seen == ['']
-
-    def test_query_key_cannot_override_a_header(self):
-        """Verify a query arg cannot displace the header credential."""
-        seen = []
-        patched = mock.patch.object(
-            tokenauth, 'verify_token',
-            side_effect=lambda presented, **kw: seen.append(presented) or 'c1')
-        with patched:
-            _build_app('/m', token_required(table='t')).test_client().get(
-                '/m?key=attacker', headers={'X-Api-Key': 'tok'})
-        assert seen == ['tok']
-
-    def test_allow_query_key_argument_is_gone(self):
-        """Verify the removed allow_query_key option is rejected, not ignored."""
-        with pytest.raises(TypeError):
-            token_required(table='t', allow_query_key=True)
-
-    def test_authorized_request_publishes_client_id(self):
-        """Verify the authorized identity reaches flask.g for the view."""
-        captured = []
-
-        def view():
-            captured.append(flask.g.client_id)
-            return 'ok'
-
-        patched = mock.patch.object(
-            tokenauth, 'verify_token', return_value='analyst-two')
-        with patched:
-            app = _build_app('/m', token_required(table='t'), view=view)
-            app.test_client().get('/m', headers={'X-Api-Key': 'secret-key'})
-        assert captured == ['analyst-two']
-        assert 'secret-key' not in captured
 
 
 if __name__ == '__main__':

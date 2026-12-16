@@ -455,10 +455,6 @@ Specialized
    :nosignatures:
    :toctree: generated
 
-   libb.authd
-   libb.group_required
-   libb.login_required
-   libb.token_required
    libb.make_url
    libb.appmenu
    libb.render_field

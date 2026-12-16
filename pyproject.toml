@@ -46,14 +46,9 @@ pandas = ["pyarrow", "pandas", "pandas-downcast==1.2.4", "numexpr"]
 mime = ["python-magic>=0.4.12", "python-magic-bin>=0.4.12; sys_platform == 'win32'"]
 web = ["Twisted", "service-identity", "Flask"]
 twd = ["Twisted", "service-identity"]
-ldapauth = ["ldap3"]
-tokenauth = ["boto3", "anyio"]
 test = ["asserts", "pytest", "pytest-mock", "pytest-benchmark", "WebTest", "maturin>=1.0,<2.0", "exceptiongroup", "jinja2"]
 deploy = ["bump2version"]
 docs = ["Sphinx", "sphinx-rtd-theme", "sphinx-autodoc-typehints", "myst-parser", "sphinx-copybutton"]
-
-[project.scripts]
-libb-tokenauth = "libb.tokenauth:run_cli"
 
 [tool.poetry]
 name = "libb-util"
@@ -99,10 +94,6 @@ Flask = { version = "^3.0.2", optional = true }
 # == twisted
 Twisted = { version = "^23.8.0", optional = true }
 service-identity = { version = "*", optional = true }
-# == auth
-ldap3 = { version = "*", optional = true }
-boto3 = { version = "*", optional = true }
-anyio = { version = "*", optional = true }
 # == test
 asserts = { version = "*", optional = true }
 pytest = { version = "*", optional = true }
@@ -146,11 +137,6 @@ web = [
 twd = [
   "Twisted",
   "service-identity",
-]
-ldapauth = ["ldap3"]
-tokenauth = [
-  "boto3",
-  "anyio",
 ]
 test = [
   "asserts",

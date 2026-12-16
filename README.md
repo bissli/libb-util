@@ -54,8 +54,6 @@ pip install "libb-util[pandas,text,web,math]"
 | `text`      | Text processing (ftfy, rapidfuzz, chardet)    |
 | `web`       | Web frameworks (Flask, Twisted, web.py)       |
 | `math`      | Matplotlib charting                           |
-| `ldapauth`  | Active Directory LDAPS authentication (ldap3) |
-| `tokenauth` | DynamoDB-backed API token registry (boto3)    |
 | `test`      | Testing tools (pytest, asserts)               |
 | `docs`      | Sphinx documentation                          |
 
