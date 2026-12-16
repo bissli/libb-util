@@ -7,8 +7,8 @@ webapp
 ------
 
 Web utilities for Flask and web.py applications: CORS support, XSRF
-protection, authentication decorators, URL building, breadcrumb generation,
-HTML escaping, JSON encoders with ISO date support.
+protection, URL building, breadcrumb generation, HTML escaping, JSON
+encoders with ISO date support.
 
 .. automodule:: libb.webapp
    :members:
